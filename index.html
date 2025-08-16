@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Happy Birthday, PineApple 🍍</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+  <!-- GSAP -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollToPlugin.min.js" defer></script>
+  <!-- Three.js for tiny floating hearts -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+  <!-- Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
+  <style>
+    :root{
+      --bg1:#0b1220; --bg2:#121e37; --accent:#ff7bd5; --gold:#ffd166; --mint:#9ef8e4; --pink:#ff9ec7; --glass: rgba(255,255,255,.08);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0}
+    body{
+      font-family:Poppins, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji","Segoe UI Emoji";
+      color:#f6f8ff; background: radial-gradient(1200px 600px at 10% -10%, #1d2a4a 0%, transparent 60%),
+                 radial-gradient(1000px 600px at 110% 20%, #21274a 0%, transparent 60%),
+                 linear-gradient(160deg, var(--bg1), var(--bg2));
+      overflow-x:hidden;
+    }
+    /* Shimmer stars layer */
+    .stars{position:fixed; inset:0; pointer-events:none; background: transparent; z-index:0}
+
+    /* Glass card */
+    .card{position:relative; max-width:980px; margin:8vh auto; padding:2.2rem; border-radius:28px; backdrop-filter: blur(10px); background:linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.06));
+      box-shadow: 0 20px 60px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.15);
+    }
+    .hero{
+      display:grid; grid-template-columns:1.2fr .8fr; gap:1.8rem; align-items:center;
+    }
+    @media (max-width:900px){.hero{grid-template-columns:1fr}}
+
+    .title{
+      font-family:"Playfair Display", serif; font-weight:700; line-height:1.05; letter-spacing:.3px;
+      font-size: clamp(2.2rem, 2.4rem + 2.5vw, 4.2rem);
+      margin:0; background: linear-gradient(90deg, #fff, var(--mint), var(--pink), #fff);
+      -webkit-background-clip:text; background-clip:text; color:transparent;
+      filter: drop-shadow(0 8px 18px rgba(255,255,255,.1));
+    }
+    .subtitle{opacity:.9; margin:.75rem 0 1.4rem; font-size:clamp(1rem, .9rem + .6vw, 1.25rem)}
+
+    .badge{display:inline-flex; align-items:center; gap:.5rem; padding:.5rem .9rem; border-radius:999px; background:rgba(255,255,255,.08); font-size:.9rem}
+    .badge .dot{width:10px; height:10px; border-radius:50%; background:conic-gradient(var(--gold), var(--pink), var(--mint), var(--gold)); box-shadow:0 0 14px rgba(255,255,255,.6)}
+
+    .gift{position:relative; aspect-ratio:1/1; border-radius:24px; background:linear-gradient(145deg, rgba(255,255,255,.2), rgba(255,255,255,.06));
+      box-shadow:inset 0 0 0 1px rgba(255,255,255,.14), 0 18px 45px rgba(0,0,0,.45);
+      display:grid; place-items:center; overflow:hidden;
+    }
+    .ribbon{position:absolute; inset:auto 0 0; height:40%; background: linear-gradient(180deg, #ff7bd5, #ff4dad); clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%)}
+    .bow{position:absolute; top:14%; left:50%; transform:translateX(-50%); display:flex; gap:.6rem}
+    .bow span{width:34px; height:22px; border-radius:20px 20px 0 20px; background:linear-gradient(180deg, #ffe4f2, #ff89d7); transform-origin:80% 80%;}
+    .bow span:last-child{transform:scaleX(-1)}
+
+    .hold{
+      margin-top:1rem; font-weight:600; display:flex; align-items:center; gap:.75rem; opacity:.95
+    }
+    .progress{--size:22px; width:var(--size); height:var(--size); border:3px solid rgba(255,255,255,.25); border-top-color:#fff; border-radius:50%; animation:spin 1s linear infinite; display:none}
+    @keyframes spin{to{transform:rotate(1turn)}}
+
+    .cta{display:inline-flex; align-items:center; gap:.6rem; padding:.85rem 1.1rem; border-radius:14px; background: linear-gradient(90deg, #111, #1b2946); color:#fff; border:1px solid rgba(255,255,255,.15); cursor:pointer}
+    .cta:active{transform:translateY(1px)}
+
+    /* Hidden wish panel */
+    .reveal{margin-top:1.6rem; padding:1.2rem 1.2rem 1.4rem; border-radius:18px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14); display:none}
+    .reveal h3{margin:.2rem 0 .6rem; font-family:"Playfair Display", serif}
+    .reveal p{opacity:.95; line-height:1.65}
+
+    /* Floating emoji lane */
+    .floaters{position:fixed; inset:0; pointer-events:none; z-index:2}
+
+    /* Timeline */
+    .timeline{display:grid; grid-template-columns:repeat(3, 1fr); gap:1rem; margin-top:1.4rem}
+    @media (max-width:900px){.timeline{grid-template-columns:1fr}}
+    .tile{padding:1rem; border-radius:18px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14)}
+    .tile h4{margin:.2rem 0 .4rem; font-weight:600}
+
+    footer{margin:3rem auto 5rem; text-align:center; opacity:.8}
+    .tiny{font-size:.9rem}
+
+    /* Three.js canvas container */
+    #heartScene{position:fixed; inset:0; z-index:1; pointer-events:none; opacity:.45}
+  </style>
+</head>
+<body>
+  <canvas class="stars" id="stars"></canvas>
+  <canvas id="heartScene"></canvas>
+  <div class="floaters" id="floaters"></div>
+
+  <main class="card">
+    <div class="hero">
+      <section>
+        <div class="badge"><span class="dot"></span> Special Delivery</div>
+        <h1 class="title">Happy Birthday, <span id="herName">PineApple</span> 🍍</h1>
+        <p class="subtitle">A tiny website gift that opens when you do. Press & hold to unlock your wish — it’s personalized, sparkly, and 100% made for you. ✨</p>
+
+        <div class="hold">
+          <button id="holdBtn" class="cta" aria-label="Press and hold to unlock">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 3v18M3 12h18" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+            Press & Hold to Open
+          </button>
+          <span class="progress" id="spinner"></span>
+        </div>
+
+        <div class="reveal" id="reveal">
+          <h3>For you, PineApple</h3>
+          <p id="wishText"></p>
+
+          <div class="timeline">
+            
+           
+            <div class="tile">
+              <h4>💌 A Wish</h4>
+              <p>May this year be soft with joy, loud with wins, and sprinkled with tiny miracles that feel like magic.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="gift" id="gift">
+        <div class="bow"><span></span><span></span></div>
+        <div class="ribbon"></div>
+        <svg width="90" height="90" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M5 12h14v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-8Z" fill="url(#g1)"/>
+          <path d="M4 10h16v2H4z" fill="#fff" opacity=".25"/>
+          <path d="M11 4c0-1.105-.895-2-2-2S7 2.895 7 4s.895 2 2 2 2-.895 2-2Zm6 0c0-1.105-.895-2-2-2s-2 .895-2 2 .895 2 2 2 2-.895 2-2Z" fill="#ffe4f2"/>
+          <defs>
+            <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#ffb3df"/>
+              <stop offset="100%" stop-color="#ff64c3"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </aside>
+    </div>
+
+    <footer>
+      <p class="tiny">Made with 🍍 | <a href="#" id="scrollDown" style="color:var(--mint); text-decoration:none">From Oshadha Palliyaguru</a></p>
+    </footer>
+  </main>
+
+<script>
+  // --------- Personalization (edit if you want) ---------
+  const YOUR_NAME_FOR_HER = 'PineApple'; // nickname shown on title
+  const LONG_WISH = `
+  Happy Birthday, PineApple
+  Wishing you a year that feels like your favorite playlist—chill vibes, bold moments, and plenty of smiles on repeat.  
+Hope today treats you like the star you are. Happy Birthday, ${YOUR_NAME_FOR_HER}. 
+  `;
+
+  document.getElementById('herName').textContent = YOUR_NAME_FOR_HER;
+
+  // --------- Typewriter reveal ---------
+  function typeWrite(el, text, speed=22){
+    el.textContent = '';
+    let i = 0;
+    const tick = () => {
+      el.textContent += text.charAt(i++);
+      if(i < text.length) requestAnimationFrame(()=> setTimeout(tick, speed));
+    };
+    tick();
+  }
+
+  // --------- HOLD TO UNLOCK logic ---------
+  const holdBtn = document.getElementById('holdBtn');
+  const spinner = document.getElementById('spinner');
+  const reveal = document.getElementById('reveal');
+  const wishText = document.getElementById('wishText');
+
+  let holdTimer, isHolding=false;
+  function startHold(){
+    if(isHolding) return; isHolding=true;
+    spinner.style.display='inline-block';
+    holdTimer = setTimeout(()=>{
+      // Open action
+      spinner.style.display='none';
+      reveal.style.display='block';
+      typeWrite(wishText, LONG_WISH.trim());
+      celebrate();
+      openGift();
+    }, 1400); // hold duration
+  }
+  function cancelHold(){
+    isHolding=false; spinner.style.display='none'; clearTimeout(holdTimer);
+  }
+  ['mousedown','touchstart','pointerdown'].forEach(ev=> holdBtn.addEventListener(ev, startHold));
+  ['mouseup','mouseleave','touchend','pointerup','touchcancel'].forEach(ev=> holdBtn.addEventListener(ev, cancelHold));
+
+  // --------- Confetti celebration + pleasant chime ---------
+  function celebrate(){
+    // Confetti
+    const duration = 1800, end = Date.now() + duration;
+    (function frame(){
+      confetti({ particleCount: 5, spread: 70, origin:{ y: .6 } });
+      if(Date.now() < end) requestAnimationFrame(frame);
+    })();
+    // Sweet triad chime via WebAudio
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const notes = [261.63, 329.63, 392.00]; // C E G
+      notes.forEach((f,i)=>{
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type='sine'; o.frequency.value=f;
+        o.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(0, ctx.currentTime);
+        g.gain.linearRampToValueAtTime(.08, ctx.currentTime + .02 + i*0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.2);
+        o.start(); o.stop(ctx.currentTime + 1.25);
+      })
+    } catch(e){}
+  }
+
+  // --------- Fancy gift micro‑animation ---------
+  function openGift(){
+    const gift = document.getElementById('gift');
+    gsap.fromTo(gift, {rotateY:0, rotateX:0, scale:1}, {rotateY:360, rotateX:8, scale:1.06, duration:1.3, ease:'power3.out'});
+  }
+
+  // --------- Floating pineapple & hearts lane ---------
+  const floaters = document.getElementById('floaters');
+  const emojis = ['🍍','💖','✨','🍰','🎈'];
+  function spawnFloater(){
+    const e = document.createElement('div');
+    e.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+    e.style.position='absolute';
+    e.style.left = (Math.random()*100)+'vw';
+    e.style.top = '110vh';
+    e.style.fontSize = (24 + Math.random()*22)+'px';
+    e.style.filter='drop-shadow(0 6px 10px rgba(0,0,0,.4))';
+    floaters.appendChild(e);
+    const drift = - (80 + Math.random()*40);
+    gsap.to(e, {y: drift + 'vh', x: (Math.random()*60-30)+'vw', rotate: (Math.random()*360), duration: 6 + Math.random()*6, ease:'power1.out', onComplete:()=> e.remove()});
+  }
+  setInterval(spawnFloater, 700);
+
+  // --------- Subtle starfield background (canvas) ---------
+  const starCanvas = document.getElementById('stars');
+  const sctx = starCanvas.getContext('2d');
+  let sw, sh, stars = [];
+  function resize(){ sw = starCanvas.width = innerWidth; sh = starCanvas.height = innerHeight; stars = new Array(120).fill(0).map(()=>({ x: Math.random()*sw, y: Math.random()*sh, r: Math.random()*1.2+0.3, a: Math.random()*0.6+0.2 })) }
+  window.addEventListener('resize', resize); resize();
+  function drawStars(){
+    sctx.clearRect(0,0,sw,sh);
+    for(const st of stars){
+      sctx.beginPath(); sctx.arc(st.x, st.y, st.r, 0, Math.PI*2);
+      sctx.fillStyle = `rgba(255,255,255,${st.a})`; sctx.fill();
+      st.a += (Math.random()-.5)*0.04; if(st.a<.1) st.a=.1; if(st.a>.9) st.a=.9;
+    }
+    requestAnimationFrame(drawStars);
+  } drawStars();
+
+  // --------- Tiny 3D heart sprites with Three.js ---------
+  const heartCanvas = document.getElementById('heartScene');
+  const renderer = new THREE.WebGLRenderer({canvas: heartCanvas, alpha: true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.1, 100);
+  camera.position.z = 6; scene.add(camera);
+
+  const ambient = new THREE.AmbientLight(0xffffff, 1.1); scene.add(ambient);
+
+  // Heart shape geometry
+  const shape = new THREE.Shape();
+  const x = 0, y = 0;
+  shape.moveTo( x + 0, y + 0 );
+  shape.bezierCurveTo( x + 0, y + 0, x - 1.4, y - 1.4, x - 1.6, y - 0.2 );
+  shape.bezierCurveTo( x - 1.8, y + 1.2, x + 0, y + 1.8, x + 0, y + 3 );
+  shape.bezierCurveTo( x + 0, y + 1.8, x + 1.8, y + 1.2, x + 1.6, y - 0.2 );
+  shape.bezierCurveTo( x + 1.4, y - 1.4, x + 0, y + 0, x + 0, y + 0 );
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: .25, bevelEnabled: true, bevelThickness: .06, bevelSize: .06, bevelSegments: 2 });
+  const mat = new THREE.MeshPhongMaterial({ color: 0xff7bd5, shininess: 80, transparent:true, opacity:.8 });
+
+  const group = new THREE.Group(); scene.add(group);
+  const HEART_COUNT = 20;
+  for(let i=0;i<HEART_COUNT;i++){
+    const m = new THREE.Mesh(geo, mat.clone());
+    m.position.set((Math.random()-0.5)*8, (Math.random()-0.5)*4, (Math.random()-0.5)*4);
+    m.rotation.set(Math.random()*Math.PI, Math.random()*Math.PI, Math.random()*Math.PI);
+    m.scale.setScalar(0.25 + Math.random()*0.25);
+    group.add(m);
+  }
+
+  function resize3D(){ renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); }
+  window.addEventListener('resize', resize3D); resize3D();
+
+  function animate(){
+    group.rotation.y += 0.0015; group.rotation.x += 0.0007;
+    renderer.render(scene, camera);
+    requestAnimationFrame(animate);
+  } animate();
+
+  // --------- Smooth scroll hint ---------
+  document.getElementById('scrollDown').addEventListener('click', (e)=>{
+    e.preventDefault();
+    gsap.to(window, {duration:1.2, scrollTo: {y: innerHeight*0.55, autoKill:true}, ease:'power2.out'});
+  })
+
+</script>
+</body>
+</html>
